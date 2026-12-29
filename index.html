@@ -77,7 +77,20 @@ function renderReceiving(){let pending=state.invoices.filter(i=>i.status!=='Full
 function confirmReceive(id){let inv=state.invoices.find(i=>i.id===id);if(!inv)return;let qs=inv.lines.map((l,n)=>Number($('r'+n).value)||0);for(let n=0;n<qs.length;n++)if(qs[n]<0||qs[n]>inv.lines[n].qty-inv.lines[n].received_qty)return alert('Received quantity exceeds invoice outstanding quantity');inv.lines.forEach((l,n)=>{let q=qs[n];if(q){let loc=$('rl'+n).value;state.movements.push({id:crypto.randomUUID(),product_id:l.product_id,location:loc,qty_base:q*l.pack,reason:'Supplier receipt',reference:inv.invoice_no,created_at:new Date().toISOString()});l.received_qty+=q}});inv.status=inv.lines.every(l=>l.received_qty>=l.qty)?'Fully received':inv.lines.some(l=>l.received_qty>0)?'Partially received':'Expected delivery';persist();alert('Receiving posted to inventory.')}
 function openAdjust(){$('aProduct').innerHTML=state.products.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');modal('adjustModal')}
 function saveAdjustment(){let q=Number($('aQty').value),reason=$('aReason').value.trim();if(!q||!reason)return alert('Quantity and reason required');state.movements.push({id:crypto.randomUUID(),product_id:$('aProduct').value,location:$('aLocation').value,qty_base:q,reason,reference:'Manual adjustment',created_at:new Date().toISOString()});persist();closeModal('adjustModal')}
-async function connectCloud(){let email=$('fbEmail').value.trim(),password=$('fbPassword').value;if(!email||!password)return alert('Enter your Firebase email and password.');try{if(!cloudReady)initFirebase();await firebase.auth().signInWithEmailAndPassword(email,password);$('cloudStatus').textContent='Signing in and checking your Firestore profile…';}catch(e){$('cloudStatus').textContent='Sign-in failed: '+e.message;alert('Firebase sign-in failed: '+e.message)}}
+async function connectCloud(){
+  const email=$('fbEmail').value.trim(), password=$('fbPassword').value;
+  if(!email||!password)return alert('Enter your Firebase email and password.');
+  $('cloudStatus').textContent='Signing in… waiting for Firebase and Firestore verification.';
+  try{
+    if(!cloudReady)initFirebase();
+    await firebase.auth().signInWithEmailAndPassword(email,password);
+    // The onAuthStateChanged handler checks the Firestore profile and
+    // reports the final success or error. Do not overwrite its status here.
+  }catch(e){
+    $('cloudStatus').textContent='Sign-in failed: '+(e.message||e);
+    alert('Firebase sign-in failed: '+(e.message||e));
+  }
+}
 function disconnectCloud(){if(firebase.apps.length)firebase.auth().signOut();cloud=false;user=null;role='employee';$('cloudStatus').textContent='Signed out. Local demo mode.'}
 function exportJson(){let blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='ofm-backup.json';a.click();URL.revokeObjectURL(a.href)}
 function openInvoiceSafe(){openInvoice()}
