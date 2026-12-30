@@ -36,6 +36,7 @@ function initFirebase(){
   db=firebase.firestore();
   firebase.auth().onAuthStateChanged(async u=>{
     user=u||null;
+    stopSync();cloud=false;
     if(!u){cloud=false;role='employee';$('userLabel').textContent='Signed out · Local demo';$('cloudStatus').textContent='Not signed in. Local demo data only.';render();return;}
     $('cloudStatus').textContent='Signed in. Checking profile in project '+firebaseConfig.projectId+'…';
     try{
@@ -47,35 +48,74 @@ function initFirebase(){
       const data=prof.data()||{};
       if(data.active!==true){throw new Error('PROFILE FOUND BUT NOT ACTIVE. active value: '+String(data.active)+' | UID: '+u.uid+' | Project: '+firebaseConfig.projectId);}
       role=String(data.role||'employee').toLowerCase();
-      const snap=await db.collection('appData').doc('main').get();
-      if(snap.exists){const cloudState=snap.data().state;if(cloudState&&typeof cloudState==='object')state={...state,...cloudState};}
-      else{await db.collection('appData').doc('main').set({state:state,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),updatedBy:u.uid});}
+      $('cloudStatus').textContent='Loading your records…';
+      await startSync(u);
       cloud=true;$('userLabel').textContent=(u.email||'Signed in')+' · '+role;
       $('cloudStatus').textContent='SUCCESS: Profile verified in '+firebaseConfig.projectId+'. UID: '+u.uid+'. Firestore sync is connected.';
       render();
-    }catch(e){cloud=false;const detail='OFM CONNECTION CHECK FAILED\n'+(e.code?'Code: '+e.code+'\n':'')+e.message;$('cloudStatus').textContent=detail;console.error('OFM Firebase profile check:',e);}
+    }catch(e){cloud=false;const detail='OFM CONNECTION CHECK FAILED\n'+(e.code?'Code: '+e.code+'\n':'')+e.message;stopSync();$('cloudStatus').textContent=detail;console.error('OFM Firebase profile check:',e);}
   });
   cloudReady=true;
 }
 let state={suppliers:[],products:[],offers:[],invoices:[],movements:[],prices:[]};
 const seed=()=>{state.suppliers=[{id:'s1',name:'Fresh Tropical',country:'Malta',contact:'',categories:'Fresh and grocery'},{id:'s2',name:'Asia Foods',country:'Spain',contact:'',categories:'Asian grocery'}];state.products=[{id:'p1',name:'Amul Gold Milk 500ml',sku:'AMUL-GOLD-500',category:'Dairy',base_unit:'piece'},{id:'p2',name:'Maggi Noodles',sku:'MAG-NOOD-70',category:'Noodles',base_unit:'piece'}];state.offers=[{id:'o1',product_id:'p1',supplier_id:'s1',supplier_sku:'AMG500',purchase_unit:'carton',base_units:12,last_price:10.8},{id:'o2',product_id:'p2',supplier_id:'s2',supplier_sku:'MAG70',purchase_unit:'carton',base_units:24,last_price:15}];state.invoices=[];state.movements=[];state.prices=[];saveLocal()};
 function saveLocal(){localStorage.setItem('ofm2_demo',JSON.stringify(state))}
-// Save locally and sync to Firestore when signed in.
+// Each record is its own Firestore document.
+const COLLECTIONS=['suppliers','products','offers','invoices','movements','prices'];
+let synced={},unsubs=[];
+function stable(v){if(Array.isArray(v))return '['+v.map(stable).join(',')+']';if(v&&typeof v==='object')return '{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+stable(v[k])).join(',')+'}';return JSON.stringify(v)??'null'}
+async function writeDocs(items){
+  for(let i=0;i<items.length;i+=400){
+    const batch=db.batch();
+    items.slice(i,i+400).forEach(([name,row])=>batch.set(db.collection(name).doc(row.id),JSON.parse(JSON.stringify(row))));
+    await batch.commit();
+  }
+}
+// One-time copy of the old single record. The old record is kept as a backup.
+async function migrate(){
+  const flag=db.collection('appData').doc('migration');
+  if((await flag.get()).exists)return;
+  if(role!=='admin')throw new Error('An admin must sign in once to move the data to the new format.');
+  const old=await db.collection('appData').doc('main').get();
+  const source=(old.exists&&old.data().state)||state;
+  const items=[];
+  COLLECTIONS.forEach(name=>(source[name]||[]).forEach((row,n)=>items.push([name,{...row,id:row.id||name+'-'+n,_t:row._t||n+1}])));
+  await writeDocs(items);
+  await flag.set({done:true,at:firebase.firestore.FieldValue.serverTimestamp()});
+}
+function stopSync(){unsubs.forEach(f=>f());unsubs=[];synced={}}
+async function startSync(u){
+  await migrate();
+  await Promise.all(COLLECTIONS.map(name=>new Promise((resolve,reject)=>{
+    unsubs.push(db.collection(name).onSnapshot(snap=>{
+      const rows=snap.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>(a._t||0)-(b._t||0));
+      synced[name]=new Map(rows.map(r=>[r.id,stable(r)]));
+      state[name]=rows;saveLocal();render();resolve();
+    },err=>{$('cloudStatus').textContent='SYNC ERROR ('+name+'): '+err.message;reject(err)}));
+  })));
+}
+// Save locally, then write only the records that are new or changed.
 async function persist(){
   try{
-    saveLocal();
-    if(cloud && db && user){
-      await db.collection('appData').doc('main').set({state:state,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),updatedBy:user.uid},{merge:true});
+    const changed=[];
+    COLLECTIONS.forEach(name=>(state[name]||[]).forEach((row,n)=>{
+      if(!row.id)row.id=crypto.randomUUID();
+      if(!row._t)row._t=Date.now()+n/1000;
+      if(cloud&&synced[name]?.get(row.id)!==stable(row))changed.push([name,row]);
+    }));
+    saveLocal();render();
+    if(user&&!cloud)return alert('Cloud sync is not ready, so this was saved on this device only. Check Cloud setup.');
+    if(cloud&&changed.length){
+      await writeDocs(changed);
       $('cloudStatus').textContent='Firebase connected. Changes saved and synced.';
     }
-    render();
   }catch(e){
     console.error('OFM save failed:',e);
     alert('Could not save this record: '+(e.message||e));
   }
 }
 function loadLocal(){try{let x=JSON.parse(localStorage.getItem('ofm2_demo'));if(x)state=x;else seed()}catch{seed()}}
-function page(p){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===p));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===p));$('pageTitle').textContent=({dashboard:'Overview',products:'Products',suppliers:'Suppliers',invoices:'Supplier invoices',receiving:'Goods receiving',inventory:'Inventory',prices:'Price intelligence',team:'Team & access',settings:'Cloud setup'})[p];render()}
+function page(p){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===p));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===p));$('pageTitle').textContent=({dashboard:'Overview',products:'Products',suppliers:'Suppliers',invoices:'Supplier invoices',receiving:'Goods receiving',inventory:'Inventory',prices:'Price intelligence',team:'Team & access',settings:'Cloud setup'})[p];render();if(p==='receiving')renderReceiving()}
 $('nav').addEventListener('click',e=>{let b=e.target.closest('button[data-page]');if(b)page(b.dataset.page)});
 function modal(id,show=true){$(id).classList.toggle('open',show)}function closeModal(id){modal(id,false)}
 function supName(id){return state.suppliers.find(s=>s.id===id)?.name||'Unknown supplier'}
@@ -99,7 +139,7 @@ async function readInvoiceFile(file){if(!file)return;ocrFile=file;$('ocrStatus')
 function addInvoiceLine(){let p=state.products.find(p=>p.id===$('iProduct').value),offer=state.offers.find(o=>o.product_id===p?.id&&o.supplier_id===$('iSupplier').value);let qty=Number($('iQty').value),pack=Number($('iPack').value)||offer?.base_units||1,price=Number($('iPrice').value);if(!p||qty<=0||pack<=0||price<0)return alert('Check product, quantity, pack conversion and price');draft.push({product_id:p.id,product_name:p.name,description:$('iDescription').value,qty,unit:$('iUnit').value,pack,price,price_base:price/pack});$('draftLines').innerHTML=draft.map((l,n)=>`<p>${esc(l.product_name)} · ${l.qty} ${esc(l.unit)} × ${l.pack} · ${euro(l.price)} <button onclick="draft.splice(${n},1);$('draftLines').innerHTML=draft.map(x=>x.product_name).join('<br>')">Remove</button></p>`).join('')}
 function saveInvoice(){let sid=$('iSupplier').value,ref=$('iRef').value.trim();if(!ref||!draft.length)return alert('Invoice number and at least one line required');if(state.invoices.some(i=>i.supplier_id===sid&&i.invoice_no.toLowerCase()===ref.toLowerCase()))return alert('Possible duplicate invoice');let supplier=state.suppliers.find(s=>s.id===sid),inv={id:crypto.randomUUID(),supplier_id:sid,supplier_name:supplier.name,invoice_no:ref,invoice_date:$('iDate').value,total:Number($('iTotal').value)||draft.reduce((a,l)=>a+l.qty*l.price,0),location:$('iLocation').value,status:'Expected delivery',file_name:ocrFile?.name||null,ocr_text:$('ocrText').value,lines:draft.map(l=>({...l,received_qty:0}))};for(let l of inv.lines){let offer=state.offers.find(o=>o.product_id===l.product_id&&o.supplier_id===sid);let prev=state.prices.filter(h=>h.product_id===l.product_id&&h.supplier_id===sid&&h.pack===l.pack).slice(-1)[0];state.prices.push({product_id:l.product_id,product_name:l.product_name,supplier_id:sid,supplier_name:supplier.name,invoice_no:ref,price:l.price,pack:l.pack,previous_price:prev?.price??null,change_pct:prev&&prev.price?((l.price-prev.price)/prev.price)*100:null});if(offer){offer.last_price=l.price;offer.base_units=l.pack;offer.purchase_unit=l.unit}else state.offers.push({id:crypto.randomUUID(),product_id:l.product_id,supplier_id:sid,supplier_sku:'',purchase_unit:l.unit,base_units:l.pack,last_price:l.price})}state.invoices.push(inv);persist();closeModal('invoiceModal');alert('Invoice saved as expected delivery. No stock has been added yet.')}
 function renderReceiving(){let pending=state.invoices.filter(i=>i.status!=='Fully received');$('receiveSelect').innerHTML='<option value="">Select invoice…</option>'+pending.map(i=>`<option value="${i.id}">${esc(i.supplier_name)} · ${esc(i.invoice_no)}</option>`).join('');let id=$('receiveSelect').value,inv=state.invoices.find(i=>i.id===id);if(!inv){$('receivePanel').innerHTML='<div class="empty">Select a pending invoice.</div>';return}$('receivePanel').innerHTML=`<h3>${esc(inv.supplier_name)} · ${esc(inv.invoice_no)}</h3>${inv.lines.map((l,n)=>`<div class="formgrid"><div class="field"><label>${esc(l.product_name)} · invoiced ${l.qty} ${esc(l.unit)} · received ${l.received_qty}</label><input id="r${n}" type="number" min="0" max="${l.qty-l.received_qty}" step=".001" value="0"></div><div class="field"><label>Receive into</label><select id="rl${n}"><option>Shop</option><option>Garage / Warehouse</option></select></div></div>`).join('')}<button class="primary" onclick="confirmReceive('${inv.id}')">Confirm physical receiving</button>`}
-function confirmReceive(id){let inv=state.invoices.find(i=>i.id===id);if(!inv)return;let qs=inv.lines.map((l,n)=>Number($('r'+n).value)||0);for(let n=0;n<qs.length;n++)if(qs[n]<0||qs[n]>inv.lines[n].qty-inv.lines[n].received_qty)return alert('Received quantity exceeds invoice outstanding quantity');inv.lines.forEach((l,n)=>{let q=qs[n];if(q){let loc=$('rl'+n).value;state.movements.push({id:crypto.randomUUID(),product_id:l.product_id,location:loc,qty_base:q*l.pack,reason:'Supplier receipt',reference:inv.invoice_no,created_at:new Date().toISOString()});l.received_qty+=q}});inv.status=inv.lines.every(l=>l.received_qty>=l.qty)?'Fully received':inv.lines.some(l=>l.received_qty>0)?'Partially received':'Expected delivery';persist();alert('Receiving posted to inventory.')}
+function confirmReceive(id){let inv=state.invoices.find(i=>i.id===id);if(!inv)return;let qs=inv.lines.map((l,n)=>Number($('r'+n).value)||0);for(let n=0;n<qs.length;n++)if(qs[n]<0||qs[n]>inv.lines[n].qty-inv.lines[n].received_qty)return alert('Received quantity exceeds invoice outstanding quantity');inv.lines.forEach((l,n)=>{let q=qs[n];if(q){let loc=$('rl'+n).value;state.movements.push({id:crypto.randomUUID(),product_id:l.product_id,location:loc,qty_base:q*l.pack,reason:'Supplier receipt',reference:inv.invoice_no,created_at:new Date().toISOString()});l.received_qty+=q}});inv.status=inv.lines.every(l=>l.received_qty>=l.qty)?'Fully received':inv.lines.some(l=>l.received_qty>0)?'Partially received':'Expected delivery';persist();renderReceiving();alert('Receiving posted to inventory.')}
 function openAdjust(){$('aProduct').innerHTML=state.products.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');modal('adjustModal')}
 function saveAdjustment(){let q=Number($('aQty').value),reason=$('aReason').value.trim();if(!q||!reason)return alert('Quantity and reason required');state.movements.push({id:crypto.randomUUID(),product_id:$('aProduct').value,location:$('aLocation').value,qty_base:q,reason,reference:'Manual adjustment',created_at:new Date().toISOString()});persist();closeModal('adjustModal')}
 async function connectCloud(){let email=$('fbEmail').value.trim(),password=$('fbPassword').value;if(!email||!password)return alert('Enter your Firebase email and password.');try{if(!cloudReady)initFirebase();$('cloudStatus').textContent='Signing in to '+firebaseConfig.projectId+' and checking your profile…';await firebase.auth().signInWithEmailAndPassword(email,password);}catch(e){$('cloudStatus').textContent='SIGN-IN FAILED ('+(e.code||'unknown')+'): '+e.message;console.error('OFM sign-in:',e);alert('Firebase sign-in failed: '+e.message)}}
