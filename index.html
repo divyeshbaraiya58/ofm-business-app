@@ -31,7 +31,32 @@ const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g
 let db=null,cloud=false,user=null,role='employee',draft=[],ocrFile=null;
 const firebaseConfig={apiKey:'AIzaSyCaN5HkiCE7nkg0LSZhB9l8duT7ROa4Pf8',authDomain:'ofm-business-e027b.firebaseapp.com',projectId:'ofm-business-e027b',storageBucket:'ofm-business-e027b.firebasestorage.app',messagingSenderId:'937303601590',appId:'1:937303601590:web:17b507c301abbd33b99117'};
 let cloudReady=false;
-function initFirebase(){if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);db=firebase.firestore();firebase.auth().onAuthStateChanged(async u=>{user=u||null;if(!u){cloud=false;role='employee';$('userLabel').textContent='Signed out · Local demo';render();return;}try{const prof=await db.collection('users').doc(u.uid).get();if(!prof.exists||prof.data().active!==true)throw new Error('No active Firestore user profile found for this account. Check users/{Authentication UID}, active=true.');role=String(prof.data().role||'employee').toLowerCase();const snap=await db.collection('appData').doc('main').get();if(snap.exists){state={...state,...snap.data().state};}else{await db.collection('appData').doc('main').set({state:state,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),updatedBy:u.uid});}cloud=true;$('userLabel').textContent=u.email+' · '+role; $('cloudStatus').textContent='Firebase connected. OFM records are syncing through Firestore.';render();}catch(e){cloud=false;$('cloudStatus').textContent='Firebase profile/sync error: '+e.message;alert(e.message);}});cloudReady=true;}
+function initFirebase(){
+  if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);
+  db=firebase.firestore();
+  firebase.auth().onAuthStateChanged(async u=>{
+    user=u||null;
+    if(!u){cloud=false;role='employee';$('userLabel').textContent='Signed out · Local demo';$('cloudStatus').textContent='Not signed in. Local demo data only.';render();return;}
+    $('cloudStatus').textContent='Signed in. Checking profile in project '+firebaseConfig.projectId+'…';
+    try{
+      const profileRef=db.collection('users').doc(u.uid);
+      let prof;
+      try{prof=await profileRef.get();}
+      catch(readError){throw new Error('PROFILE READ FAILED ('+(readError.code||'unknown')+'): '+readError.message+' | Project: '+firebaseConfig.projectId+' | Path: users/'+u.uid);}
+      if(!prof.exists){throw new Error('PROFILE DOCUMENT MISSING. Firebase Auth UID: '+u.uid+' | Project: '+firebaseConfig.projectId+' | Expected path: users/'+u.uid+'. The document was not returned by Firestore.');}
+      const data=prof.data()||{};
+      if(data.active!==true){throw new Error('PROFILE FOUND BUT NOT ACTIVE. active value: '+String(data.active)+' | UID: '+u.uid+' | Project: '+firebaseConfig.projectId);}
+      role=String(data.role||'employee').toLowerCase();
+      const snap=await db.collection('appData').doc('main').get();
+      if(snap.exists){const cloudState=snap.data().state;if(cloudState&&typeof cloudState==='object')state={...state,...cloudState};}
+      else{await db.collection('appData').doc('main').set({state:state,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),updatedBy:u.uid});}
+      cloud=true;$('userLabel').textContent=(u.email||'Signed in')+' · '+role;
+      $('cloudStatus').textContent='SUCCESS: Profile verified in '+firebaseConfig.projectId+'. UID: '+u.uid+'. Firestore sync is connected.';
+      render();
+    }catch(e){cloud=false;const detail='OFM CONNECTION CHECK FAILED\n'+(e.code?'Code: '+e.code+'\n':'')+e.message;$('cloudStatus').textContent=detail;console.error('OFM Firebase profile check:',e);}
+  });
+  cloudReady=true;
+}
 let state={suppliers:[],products:[],offers:[],invoices:[],movements:[],prices:[]};
 const seed=()=>{state.suppliers=[{id:'s1',name:'Fresh Tropical',country:'Malta',contact:'',categories:'Fresh and grocery'},{id:'s2',name:'Asia Foods',country:'Spain',contact:'',categories:'Asian grocery'}];state.products=[{id:'p1',name:'Amul Gold Milk 500ml',sku:'AMUL-GOLD-500',category:'Dairy',base_unit:'piece'},{id:'p2',name:'Maggi Noodles',sku:'MAG-NOOD-70',category:'Noodles',base_unit:'piece'}];state.offers=[{id:'o1',product_id:'p1',supplier_id:'s1',supplier_sku:'AMG500',purchase_unit:'carton',base_units:12,last_price:10.8},{id:'o2',product_id:'p2',supplier_id:'s2',supplier_sku:'MAG70',purchase_unit:'carton',base_units:24,last_price:15}];state.invoices=[];state.movements=[];state.prices=[];saveLocal()};
 function saveLocal(){localStorage.setItem('ofm2_demo',JSON.stringify(state))}
@@ -77,20 +102,7 @@ function renderReceiving(){let pending=state.invoices.filter(i=>i.status!=='Full
 function confirmReceive(id){let inv=state.invoices.find(i=>i.id===id);if(!inv)return;let qs=inv.lines.map((l,n)=>Number($('r'+n).value)||0);for(let n=0;n<qs.length;n++)if(qs[n]<0||qs[n]>inv.lines[n].qty-inv.lines[n].received_qty)return alert('Received quantity exceeds invoice outstanding quantity');inv.lines.forEach((l,n)=>{let q=qs[n];if(q){let loc=$('rl'+n).value;state.movements.push({id:crypto.randomUUID(),product_id:l.product_id,location:loc,qty_base:q*l.pack,reason:'Supplier receipt',reference:inv.invoice_no,created_at:new Date().toISOString()});l.received_qty+=q}});inv.status=inv.lines.every(l=>l.received_qty>=l.qty)?'Fully received':inv.lines.some(l=>l.received_qty>0)?'Partially received':'Expected delivery';persist();alert('Receiving posted to inventory.')}
 function openAdjust(){$('aProduct').innerHTML=state.products.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');modal('adjustModal')}
 function saveAdjustment(){let q=Number($('aQty').value),reason=$('aReason').value.trim();if(!q||!reason)return alert('Quantity and reason required');state.movements.push({id:crypto.randomUUID(),product_id:$('aProduct').value,location:$('aLocation').value,qty_base:q,reason,reference:'Manual adjustment',created_at:new Date().toISOString()});persist();closeModal('adjustModal')}
-async function connectCloud(){
-  const email=$('fbEmail').value.trim(), password=$('fbPassword').value;
-  if(!email||!password)return alert('Enter your Firebase email and password.');
-  $('cloudStatus').textContent='Signing in… waiting for Firebase and Firestore verification.';
-  try{
-    if(!cloudReady)initFirebase();
-    await firebase.auth().signInWithEmailAndPassword(email,password);
-    // The onAuthStateChanged handler checks the Firestore profile and
-    // reports the final success or error. Do not overwrite its status here.
-  }catch(e){
-    $('cloudStatus').textContent='Sign-in failed: '+(e.message||e);
-    alert('Firebase sign-in failed: '+(e.message||e));
-  }
-}
+async function connectCloud(){let email=$('fbEmail').value.trim(),password=$('fbPassword').value;if(!email||!password)return alert('Enter your Firebase email and password.');try{if(!cloudReady)initFirebase();$('cloudStatus').textContent='Signing in to '+firebaseConfig.projectId+' and checking your profile…';await firebase.auth().signInWithEmailAndPassword(email,password);}catch(e){$('cloudStatus').textContent='SIGN-IN FAILED ('+(e.code||'unknown')+'): '+e.message;console.error('OFM sign-in:',e);alert('Firebase sign-in failed: '+e.message)}}
 function disconnectCloud(){if(firebase.apps.length)firebase.auth().signOut();cloud=false;user=null;role='employee';$('cloudStatus').textContent='Signed out. Local demo mode.'}
 function exportJson(){let blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='ofm-backup.json';a.click();URL.revokeObjectURL(a.href)}
 function openInvoiceSafe(){openInvoice()}
