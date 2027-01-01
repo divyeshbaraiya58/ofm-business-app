@@ -2,18 +2,19 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OFM Business Suite 2.1 Firebase Edition</title>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <style>
 :root{--navy:#17243b;--gold:#c7a86a;--bg:#f4f6f9;--line:#e3e7ed;--muted:#697586;--green:#16834b;--red:#bd3b3b}*{box-sizing:border-box}body{margin:0;background:var(--bg);font:14px Inter,system-ui,Arial;color:#1b2636}button,input,select{font:inherit}button{cursor:pointer;border:0;border-radius:9px;padding:10px 14px;background:#e9edf3;color:#17243b;font-weight:650}.primary{background:var(--navy);color:white}.gold{background:var(--gold);color:#182337}.danger{background:#ffebeb;color:#9e2525}.app{display:grid;grid-template-columns:245px 1fr;min-height:100vh}.side{background:var(--navy);color:#fff;padding:22px 14px}.brand{font:700 22px Georgia;color:#e4c98e;padding:4px 10px 24px}.brand small{display:block;color:#aeb8c8;font:11px system-ui;letter-spacing:2px;margin-top:5px}.nav button{display:block;width:100%;text-align:left;background:transparent;color:#d9e0ea;margin:3px 0;padding:12px}.nav button.active,.nav button:hover{background:#293b59;color:#fff}.sidefoot{position:sticky;top:90vh;color:#aeb8c8;font-size:11px;padding:14px 10px}.main{min-width:0}.top{height:68px;background:white;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 28px}.content{padding:26px;max-width:1450px;margin:auto}.page{display:none}.page.active{display:block}.head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px}.head h1{font-size:25px;margin:0}.muted{color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.card,.panel{background:white;border:1px solid var(--line);border-radius:14px;padding:18px}.metric{font-size:27px;font-weight:750;margin-top:8px}.label{color:var(--muted);font-size:12px}.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}.tablewrap{overflow:auto;background:white;border:1px solid var(--line);border-radius:12px}table{border-collapse:collapse;width:100%;min-width:700px}th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);white-space:nowrap}th{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);background:#fafbfc}tr:last-child td{border-bottom:0}.toolbar{display:flex;gap:9px;flex-wrap:wrap;margin:14px 0}.field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}.field label{font-size:12px;color:var(--muted);font-weight:650}.field input,.field select,.field textarea,.toolbar input,.toolbar select{border:1px solid #d6dce5;border-radius:8px;padding:10px;background:white;min-width:0}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.badge{display:inline-block;border-radius:20px;padding:4px 9px;background:#edf1f6;font-size:11px}.ok{background:#e5f6ed;color:#11683b}.warn{background:#fff3dc;color:#875700}.bad{background:#ffebeb;color:#a52c2c}.modal{position:fixed;inset:0;background:#10182788;display:none;align-items:center;justify-content:center;padding:16px;z-index:5}.modal.open{display:flex}.dialog{background:white;border-radius:15px;padding:22px;width:min(760px,100%);max-height:92vh;overflow:auto}.dialog h2{margin-top:0}.actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:16px}.notice{background:#fff8e8;border:1px solid #f0dfb8;padding:12px;border-radius:9px;margin:12px 0;color:#694f1e}.drop{border:2px dashed #b9c3d1;border-radius:12px;padding:25px;text-align:center;background:#fafbfd}.drop input{max-width:100%}.status{padding:12px;background:#f1f4f8;border-radius:8px;white-space:pre-wrap;max-height:160px;overflow:auto}.empty{padding:28px;text-align:center;color:var(--muted)}.mobilemenu{display:none}
 @media(max-width:850px){.app{grid-template-columns:1fr}.side{padding:12px;position:sticky;top:0;z-index:3}.brand{padding:4px 8px 10px}.nav{display:flex;overflow:auto}.nav button{white-space:nowrap;width:auto;padding:9px}.sidefoot{display:none}.top{height:50px;padding:0 14px}.content{padding:16px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}.head{align-items:flex-start;flex-direction:column}}
 </style></head><body>
-<div class="app"><aside class="side"><div class="brand">OFM<small>BUSINESS SUITE 2.2 · FIREBASE</small></div><nav class="nav" id="nav">
+<div class="app"><aside class="side"><div class="brand">OFM<small>BUSINESS SUITE 2.3 · FIREBASE</small></div><nav class="nav" id="nav">
 <button class="active" data-page="dashboard">▦ Overview</button><button data-page="products">▣ Products</button><button data-page="suppliers">♧ Suppliers</button><button data-page="invoices">▤ Supplier invoices</button><button data-page="receiving">✓ Goods receiving</button><button data-page="inventory">▥ Inventory</button><button data-page="prices">↗ Price intelligence</button><button data-page="team">♙ Team & access</button><button data-page="settings">⚙ Cloud setup</button></nav><div class="sidefoot">OFM · Malta<br>Prototype / deployment-ready foundation</div></aside>
 <div class="main"><header class="top"><strong id="pageTitle">Overview</strong><span id="userLabel" class="muted">Demo mode · Local browser</span></header><main class="content">
 <section class="page active" id="dashboard"><div class="head"><div><h1>Business overview</h1><p class="muted">Purchasing, stock and supplier activity in one place.</p></div><button class="primary" onclick="openInvoice()">＋ Add supplier invoice</button></div><div class="grid">
 <div class="card"><div class="label">Catalogue products</div><div class="metric" id="mProducts">0</div></div><div class="card"><div class="label">Suppliers</div><div class="metric" id="mSuppliers">0</div></div><div class="card"><div class="label">Pending deliveries</div><div class="metric" id="mPending">0</div></div><div class="card"><div class="label">Stock locations</div><div class="metric">2</div></div></div>
 <div class="two"><div class="panel"><h3>Incoming deliveries</h3><div id="dashInvoices" class="muted">No invoices yet.</div></div><div class="panel"><h3>Inventory by location</h3><div id="dashLocations" class="muted">Stock balances appear after goods receiving.</div></div></div></section>
-<section class="page" id="products"><div class="head"><div><h1>Product master</h1><p class="muted">One product can be linked to many suppliers and their own SKUs, pack sizes and prices.</p></div><button class="primary" onclick="openProduct()">＋ Add product</button></div><div class="toolbar"><input id="productSearch" placeholder="Search product / SKU" oninput="render()"></div><div class="tablewrap"><table><thead><tr><th>Product</th><th>SKU / Barcode</th><th>Category</th><th>Supplier offers</th><th>Base unit</th><th>Shop stock</th><th>Warehouse stock</th></tr></thead><tbody id="productRows"></tbody></table></div></section>
+<section class="page" id="products"><div class="head"><div><h1>Product master</h1><p class="muted">One product can be linked to many suppliers and their own SKUs, pack sizes and prices.</p></div><button onclick="openImport()">⇪ Import</button> <button class="primary" onclick="openProduct()">＋ Add product</button></div><div class="toolbar"><input id="productSearch" placeholder="Search product / SKU" oninput="render()"></div><div class="tablewrap"><table><thead><tr><th>Product</th><th>SKU / Barcode</th><th>Category</th><th>Supplier offers</th><th>Base unit</th><th>Shop stock</th><th>Warehouse stock</th></tr></thead><tbody id="productRows"></tbody></table></div></section>
 <section class="page" id="suppliers"><div class="head"><div><h1>Supplier directory</h1><p class="muted">Supplier company records and product relationships.</p></div><button class="primary" onclick="openSupplier()">＋ Add supplier</button></div><div class="tablewrap"><table><thead><tr><th>Company</th><th>Country</th><th>Contact</th><th>Products linked</th></tr></thead><tbody id="supplierRows"></tbody></table></div></section>
 <section class="page" id="invoices"><div class="head"><div><h1>Supplier invoices</h1><p class="muted">Upload PDF or photograph. OCR extracts text for review; AI matching is assisted and requires confirmation.</p></div><button class="primary" onclick="openInvoice()">＋ New invoice</button></div><div class="notice">An invoice is a bill / expected delivery, not proof that goods arrived. Stock is unchanged until receiving is confirmed.</div><div class="tablewrap"><table><thead><tr><th>Invoice</th><th>Supplier</th><th>Date</th><th>Lines</th><th>Total</th><th>Status</th><th>File</th></tr></thead><tbody id="invoiceRows"></tbody></table></div></section>
 <section class="page" id="receiving"><div class="head"><div><h1>Goods receiving</h1><p class="muted">Confirm actual quantities into the shop or warehouse.</p></div></div><div class="toolbar"><select id="receiveSelect" onchange="renderReceiving()"></select></div><div id="receivePanel" class="panel"><div class="empty">Select a pending invoice.</div></div></section>
@@ -23,6 +24,7 @@
 <section class="page" id="settings"><div class="head"><div><h1>Firebase cloud database</h1><p class="muted">Sign in with your Firebase Authentication account to sync OFM data.</p></div></div><div class="notice">Firebase project: <b>ofm-business-e027b</b>. Sign in with the admin email and password you created in Firebase Authentication. Never share your password.</div><div class="panel"><div class="field"><label>Firebase account email</label><input id="fbEmail" type="email" autocomplete="username" placeholder="Admin email"></div><div class="field"><label>Password</label><input id="fbPassword" type="password" autocomplete="current-password" placeholder="Firebase password"></div><div class="actions"><button class="primary" onclick="connectCloud()">Sign in and sync</button><button onclick="disconnectCloud()">Sign out</button></div><div id="cloudStatus" class="status">Not signed in. Local demo data only.</div></div></section>
 </main></div></div>
 <div class="modal" id="productModal"><div class="dialog"><h2>Add product</h2><div class="formgrid"><div class="field"><label>Product name</label><input id="pName"></div><div class="field"><label>SKU / barcode</label><input id="pSku"></div><div class="field"><label>Category</label><input id="pCategory"></div><div class="field"><label>Base unit (piece, kg, litre)</label><input id="pUnit" value="piece"></div></div><h3>Supplier offers</h3><div class="field"><label>Supplier</label><select id="pSupplier"></select></div><div class="formgrid"><div class="field"><label>Supplier product code</label><input id="pSupplierSku"></div><div class="field"><label>Purchase unit</label><input id="pPurchaseUnit" value="carton"></div><div class="field"><label>Base units per purchase unit</label><input id="pPack" type="number" value="12" min=".001" step=".001"></div><div class="field"><label>Last buy price (€) per purchase unit, ex VAT</label><input id="pPrice" type="number" min="0" step=".0001"></div></div><div class="actions"><button onclick="closeModal('productModal')">Cancel</button><button class="primary" onclick="saveProduct()">Save product</button></div></div></div>
+<div class="modal" id="importModal"><div class="dialog"><h2>Import products and prices</h2><div class="field"><label>Supplier (not needed if your Excel has a Supplier column)</label><select id="impSupplier"></select></div><div class="field"><label>Excel, CSV, PDF, photo or text file</label><input id="impFile" type="file" accept=".xlsx,.xls,.csv,.ods,.tsv,.txt,.pdf,image/*" onchange="importFile(this.files[0])"></div><p class="muted" id="impStatus"></p><div id="impRows"></div><div class="field"><label>Or paste a table here</label><textarea id="impText" rows="5"></textarea></div><div class="actions"><button onclick="closeModal('importModal')">Close</button><button onclick="importText()">Read pasted text</button><button class="primary" onclick="confirmImport()">Import checked lines</button></div></div></div>
 <div class="modal" id="compareModal"><div class="dialog"><h2 id="cTitle"></h2><div id="cList"></div><h3>Add or update a supplier price</h3><div class="field"><label>Supplier</label><select id="cSupplier"></select></div><div class="field"><label>Base units per carton / purchase unit</label><input id="cPack" type="number" min=".001" step=".001"></div><div class="field"><label>Price per carton (€, ex VAT)</label><input id="cPrice" type="number" min="0" step=".0001"></div><div class="actions"><button onclick="closeModal('compareModal')">Close</button><button class="primary" onclick="saveOffer()">Save price</button></div></div></div>
 <div class="modal" id="supplierModal"><div class="dialog"><h2>Add supplier</h2><div class="formgrid"><div class="field"><label>Company name</label><input id="sName"></div><div class="field"><label>Country</label><input id="sCountry" value="Malta"></div><div class="field"><label>Contact details</label><input id="sContact"></div><div class="field"><label>Categories</label><input id="sCategories" placeholder="Indian, frozen, fresh..."></div></div><div class="actions"><button onclick="closeModal('supplierModal')">Cancel</button><button class="primary" onclick="saveSupplier()">Save supplier</button></div></div></div>
 <div class="modal" id="invoiceModal"><div class="dialog"><h2>Supplier invoice intake</h2><div class="drop"><b>Upload invoice PDF or photograph</b><p class="muted">PDF, JPG, PNG, WEBP · OCR runs in your browser</p><input type="file" id="invoiceFile" accept=".pdf,image/*" onchange="readInvoiceFile(this.files[0])"><div id="ocrStatus" class="muted"></div></div><div class="formgrid" style="margin-top:15px"><div class="field"><label>Supplier</label><select id="iSupplier"></select></div><div class="field"><label>Invoice number</label><input id="iRef"></div><div class="field"><label>Invoice date</label><input id="iDate" type="date"></div><div class="field"><label>Invoice total (€)</label><input id="iTotal" type="number" step=".01"></div><div class="field"><label>Delivery location</label><select id="iLocation"><option>Shop</option><option>Garage / Warehouse</option></select></div></div><h3>Extracted / matched lines</h3><div class="muted" style="font-size:12px;margin-bottom:8px">OCR text is not a verified invoice interpretation. Add or correct structured lines below; approve each product match.</div><div class="formgrid"><div class="field"><label>Matched OFM product</label><select id="iProduct"></select></div><div class="field"><label>Invoice description / supplier code</label><input id="iDescription"></div><div class="field"><label>Invoice quantity</label><input id="iQty" type="number" min=".001" step=".001" value="1"></div><div class="field"><label>Purchase unit</label><input id="iUnit" value="carton"></div><div class="field"><label>Base units per purchase unit</label><input id="iPack" type="number" min=".001" step=".001" value="12"></div><div class="field"><label>Unit price ex VAT (€)</label><input id="iPrice" type="number" min="0" step=".0001"></div></div><div class="actions"><button onclick="addInvoiceLine()">＋ Add line</button></div><div id="draftLines"></div><details style="margin-top:12px"><summary>OCR extracted text</summary><textarea id="ocrText" style="width:100%;min-height:130px;margin-top:8px"></textarea></details><div class="actions"><button onclick="closeModal('invoiceModal')">Cancel</button><button class="primary" onclick="saveInvoice()">Save expected delivery</button></div></div></div>
@@ -153,6 +155,112 @@ function saveOffer(){
   Object.assign(o,{base_units:pack,last_price:price,price_date:today()});
   state.prices.push({product_id:p.id,product_name:p.name,supplier_id:sid,supplier_name:supName(sid),invoice_no:'Manual entry',price,pack,previous_price:prev,change_pct:prev?(price-prev)/prev*100:null});
   persist();renderCompare();$('cPack').value='';$('cPrice').value='';
+}
+// ---------- Import ----------
+let impRows=[];
+const num=v=>{let t=String(v??'').replace(/[^\d.,-]/g,'');if(t.includes('.'))t=t.replace(/,/g,'');else t=t.replace(',','.');return Number(t)||0};
+const cleanName=s=>s.replace(/\*+\s*\w*\s*\*+/g,'').replace(/\(\s*x\s*\d+\s*\)/ig,'').replace(/\s*\bx\s*\d+\s*$/i,'').replace(/(\d\s*(?:ml|g|kg|l))\s*x\s*\d+/ig,'$1').replace(/\s+/g,' ').trim();
+function parseTable(rows){
+  const norm=c=>String(c??'').toLowerCase().replace(/[^a-z]/g,'');
+  const names={name:['productname','product','description','itemdescription','item','name'],sku:['skubarcode','sku','barcode','ean'],code:['suppliercode','code','itemcode','productcode'],category:['category'],unit:['baseunit'],supplier:['supplier','suppliername'],pack:['piecespercarton','pack','packsize','cartonsize','unitspercarton','unitspercase','pieces'],price:['cartonpriceexvat','cartonprice','caseprice','price'],each:['unitprice','pieceprice','priceperpiece']};
+  const h=rows.findIndex(r=>r.some(c=>names.name.includes(norm(c))));
+  if(h<0)return [];
+  const col={};Object.entries(names).forEach(([k,list])=>{for(const n of list){const i=rows[h].findIndex(c=>norm(c)===n);if(i>=0){col[k]=i;break}}});
+  return rows.slice(h+1).map(r=>{const g=k=>col[k]===undefined?'':String(r[col[k]]??'').trim(),pack=num(g('pack'))||1;
+    return {name:g('name'),sku:g('sku'),code:g('code'),category:g('category'),unit:g('unit')||'piece',supplier:g('supplier'),pack,price:col.price!==undefined?num(g('price')):Number((num(g('each'))*pack).toFixed(4)),warn:''}}).filter(r=>r.name);
+}
+function parseInvoiceText(text){
+  const out=[];
+  text.split('\n').forEach(line=>{
+    const c=line.match(/[\[\(\{]\s*([a-z]{0,2}\d{4,})\s*[\]\)\}\|]/i);if(!c)return;
+    const rest=line.slice(c.index+c[0].length),money=[...rest.matchAll(/(?<![\d.,])\d{1,3}(?:,\d{3})*[.,]\d{2}(?!\d)/g)];
+    const first=rest.search(/\d+(?:[.,]\d+)?\s*(?:\||\d{1,2}%|€)/),desc=rest.slice(0,money.length?Math.min(money[0].index,first<0?money[0].index:first):first<0?rest.length:first).replace(/[|\s]+$/,'');
+    const qty=num((line.slice(0,c.index).match(/(\d+(?:[.,]\d+)?)\s*units?/i)||[])[1]);
+    const last=money[money.length-1],amount=last&&/^\s*€/.test(rest.slice(last.index+last[0].length))?num(last[0]):0;
+    let unitPrice=money.length&&!(money.length===1&&amount)?num(money[0][0]):0;
+    const ok=qty>0&&amount>0&&unitPrice>0&&Math.abs(qty*unitPrice-amount)<0.02;
+    if(!unitPrice&&amount&&qty>0)unitPrice=amount/qty;
+    const pack=num((desc.match(/x\s*(\d{1,3})\b/i)||desc.match(/\b(\d{1,3})\s*x\s*\d+\s*(?:g|ml|kg|l)\b/i)||[])[1])||1;
+    // Fewer units than fit in a carton means the price shown is per carton.
+    const perCase=/case|carton|ctn/i.test(desc)||(qty>0&&qty<pack);
+    out.push({name:cleanName(desc),sku:'',code:c[1],category:'',unit:'piece',supplier:'',pack,price:Number((perCase?unitPrice:unitPrice*pack).toFixed(4)),warn:ok?'':unitPrice?'Check this line against the paper':'Price not read: type it in'});
+  });
+  return out;
+}
+function parsePasted(text){
+  const lines=text.split('\n').filter(l=>l.trim()&&!/^[\s|:-]+$/.test(l));
+  if(!lines.length)return [];
+  const sep=['\t','|',';',','].find(x=>lines[0].includes(x));
+  const table=sep?parseTable(lines.map(l=>l.replace(/^\s*\||\|\s*$/g,'').split(sep).map(c=>c.trim()))):[];
+  return table.length?table:parseInvoiceText(text);
+}
+async function ocr(source){
+  const bmp=source instanceof Blob?await createImageBitmap(source,{imageOrientation:'from-image'}):source;
+  const scale=Math.min(2,2400/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas');
+  c.width=bmp.width*scale;c.height=bmp.height*scale;const x=c.getContext('2d');x.filter='grayscale(1) contrast(1.2)';x.drawImage(bmp,0,0,c.width,c.height);
+  const w=await Tesseract.createWorker('eng');
+  try{await w.setParameters({tessedit_pageseg_mode:'6'});return (await w.recognize(c)).data.text}finally{await w.terminate()}
+}
+async function pdfText(file){
+  pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer(),isEvalSupported:false}).promise;
+  let text='';
+  for(let n=1;n<=pdf.numPages;n++){
+    const page=await pdf.getPage(n),items=(await page.getTextContent()).items;
+    if(items.length>5){const lines={};items.forEach(i=>{const y=Math.round(i.transform[5]/4);(lines[y]??=[]).push(i)});
+      text+=Object.keys(lines).sort((a,b)=>b-a).map(y=>lines[y].sort((a,b)=>a.transform[4]-b.transform[4]).map(i=>i.str).join(' ')).join('\n')+'\n'}
+    else{const vp=page.getViewport({scale:2}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await page.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;text+=await ocr(c)+'\n'}
+  }
+  return text;
+}
+function openImport(){
+  if(user&&role!=='admin')return alert('Only an admin can import.');
+  impRows=[];$('impSupplier').innerHTML='<option value="">Choose supplier</option>'+state.suppliers.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
+  $('impFile').value='';$('impText').value='';$('impStatus').textContent='';$('impRows').innerHTML='';modal('importModal');
+}
+async function importFile(file){
+  if(!file)return;
+  const ext=file.name.split('.').pop().toLowerCase();
+  $('impStatus').textContent='Reading file… photos can take a minute.';
+  try{
+    if(['xlsx','xls','csv','ods','tsv'].includes(ext)){
+      const wb=XLSX.read(await file.arrayBuffer());
+      impRows=wb.SheetNames.flatMap(n=>parseTable(XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:false,defval:''})));
+    }else if(ext==='pdf'){const t=await pdfText(file);$('impText').value=t;impRows=parseInvoiceText(t)}
+    else if(file.type.startsWith('image/')){const t=await ocr(file);$('impText').value=t;impRows=parseInvoiceText(t)}
+    else if(ext==='txt'){const t=await file.text();$('impText').value=t;impRows=parsePasted(t)}
+    else{$('impStatus').textContent='This file type is not supported. Use Excel, CSV, PDF, a photo or a text file.';return}
+    showImport();
+  }catch(e){console.error(e);$('impStatus').textContent='Could not read file: '+(e.message||e)}
+}
+function importText(){impRows=parsePasted($('impText').value);showImport()}
+const eachText=r=>r.price>0&&r.pack>0?'€'+(r.price/r.pack).toFixed(3)+' per '+r.unit:'No price';
+function editRow(i,key,value){const r=impRows[i];r[key]=key==='pack'||key==='price'?num(value):value;$('impEach'+i).textContent=eachText(r)}
+function showImport(){
+  $('impStatus').textContent=impRows.length?`${impRows.length} lines found. Check every line, then import.`:'No product lines found. Excel needs a "Product name" column. For a photo, take it flat in good light, or paste a table below.';
+  const box=(i,key,label,val,type)=>`<div class="field"><label>${label}</label><input ${type?'type="number" step="any"':'list="impNames"'} value="${esc(val)}" oninput="editRow(${i},'${key}',this.value)"></div>`;
+  $('impRows').innerHTML='<datalist id="impNames">'+state.products.map(p=>`<option value="${esc(p.name)}">`).join('')+'</datalist>'+
+    impRows.map((r,i)=>`<div class="card" style="margin-bottom:10px"><label><input type="checkbox" style="width:auto" checked onchange="impRows[${i}].skip=!this.checked"> Import this line</label> ${r.warn?`<span class="badge">${r.warn}</span>`:''}${box(i,'name','Product name (pick an existing one to link it)',r.name)}${box(i,'code','Supplier code',r.code)}${box(i,'pack','Pieces per carton',r.pack,1)}${box(i,'price','Carton price € ex VAT',r.price,1)}<b id="impEach${i}">${eachText(r)}</b></div>`).join('');
+}
+function confirmImport(){
+  const rows=impRows.filter(r=>!r.skip&&r.name.trim());
+  if(!rows.length)return alert('Nothing to import');
+  if(rows.some(r=>!r.supplier&&!$('impSupplier').value))return alert('Choose the supplier first');
+  const low=v=>String(v||'').trim().toLowerCase();let added=0,priced=0;
+  rows.forEach(r=>{
+    let s=r.supplier?state.suppliers.find(x=>low(x.name)===low(r.supplier)):state.suppliers.find(x=>x.id===$('impSupplier').value);
+    if(!s){s={id:crypto.randomUUID(),name:r.supplier,country:'',contact:'',categories:''};state.suppliers.push(s)}
+    const known=r.code&&state.offers.find(o=>o.supplier_id===s.id&&low(o.supplier_sku)===low(r.code));
+    let p=(known&&state.products.find(x=>x.id===known.product_id))||(r.sku&&state.products.find(x=>low(x.sku)===low(r.sku)))||state.products.find(x=>low(x.name)===low(r.name));
+    if(!p){p={id:crypto.randomUUID(),name:r.name.trim(),sku:r.sku||(r.code?s.name.slice(0,3).toUpperCase()+'-'+r.code:'AUTO-'+crypto.randomUUID().slice(0,8)),category:r.category,base_unit:r.unit||'piece'};state.products.push(p);added++}
+    let o=state.offers.find(x=>x.product_id===p.id&&x.supplier_id===s.id);
+    const prev=o&&o.base_units===r.pack&&o.last_price>0?o.last_price:null;
+    if(!o){o={id:crypto.randomUUID(),product_id:p.id,supplier_id:s.id,supplier_sku:r.code,purchase_unit:'carton',base_units:r.pack,last_price:0};state.offers.push(o)}
+    if(r.code)o.supplier_sku=r.code;
+    if(r.price>0){if(prev!==r.price)state.prices.push({product_id:p.id,product_name:p.name,supplier_id:s.id,supplier_name:s.name,invoice_no:'Import',price:r.price,pack:r.pack,previous_price:prev,change_pct:prev?(r.price-prev)/prev*100:null});
+      Object.assign(o,{base_units:r.pack,last_price:r.price,price_date:today()});priced++}
+  });
+  persist();closeModal('importModal');alert(`Imported: ${added} new products, ${priced} supplier prices. Stock was not changed.`);
 }
 function openSupplier(){['sName','sContact','sCategories'].forEach(x=>$(x).value='');$('sCountry').value='Malta';modal('supplierModal')}
 function saveSupplier(){let name=$('sName').value.trim();if(!name)return alert('Supplier name required');let s={id:crypto.randomUUID(),name,country:$('sCountry').value,contact:$('sContact').value,categories:$('sCategories').value};state.suppliers.push(s);persist();closeModal('supplierModal')}
