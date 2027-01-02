@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="OFM Pallet">
+<title>OFM Pallet</title>
+<style>
+:root{--bg:#f3f4f8;--card:#fff;--ink:#19233a;--line:#d9dde6;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#101522;--card:#1a2235;--ink:#f2f3f7;--line:#37415a;color-scheme:dark}}
+body{margin:0;font:17px -apple-system,sans-serif;background:var(--bg);color:var(--ink);padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))}
+label{display:block;margin:12px 0 4px;font-weight:600}
+input{width:100%;box-sizing:border-box;padding:12px;font-size:18px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+#out{margin-top:18px;padding:16px;border-radius:14px;background:var(--card);line-height:1.9}
+#out b{float:right}
+button{margin-top:12px;width:100%;padding:13px;font-size:17px;border:0;border-radius:10px;background:#19233a;color:#fff}
+.item{margin-top:16px;padding:12px;border:1px solid var(--line);border-radius:14px}.res{margin-top:10px;font-weight:600}
+</style></head><body>
+<h2>OFM pallet calculator</h2>
+<label>Total transport and extra costs (€)</label><input id="total" inputmode="decimal">
+<p id="note"></p>
+<div id="items"></div>
+<button id="add">+ Add item</button>
+<button id="clear">Clear all</button>
+<script>
+const $=i=>document.getElementById(i),n=v=>Number(String(v??'').replace(',','.'))||0;
+const fields=[['name','Product name'],['cartons','Cartons on pallet'],['pack','Pieces per carton'],['price','Carton price (€, before VAT)'],['size','Size or kg per carton (empty if all similar)'],['profit','Profit %'],['vat','VAT %']];
+let rows=[{}];
+const weight=r=>n(r.cartons)*(n(r.size)||1);
+function draw(){
+  $('items').innerHTML='';
+  rows.forEach((r,i)=>{
+    const box=document.createElement('div');box.className='item';
+    fields.forEach(([k,text])=>{const l=document.createElement('label'),f=document.createElement('input');l.textContent=text;if(k!=='name')f.inputMode='decimal';f.value=r[k]??'';f.oninput=()=>{r[k]=f.value;calc()};box.append(l,f)});
+    const res=document.createElement('div');res.className='res';res.id='res'+i;
+    const del=document.createElement('button');del.textContent='Remove item';del.onclick=()=>{rows.splice(i,1);if(!rows.length)rows=[{}];draw()};
+    box.append(res,del);$('items').append(box);
+  });
+  calc();
+}
+function calc(){
+  const total=n($('total').value),all=rows.reduce((a,r)=>a+weight(r),0);
+  const used=rows.filter(r=>n(r.cartons)>0),sized=used.filter(r=>n(r.size)>0).length;
+  $('note').textContent=sized&&sized<used.length?'Fill size or kg for every item, or leave them all empty.':'';
+  rows.forEach((r,i)=>{
+    const out=$('res'+i),cartons=n(r.cartons),pack=n(r.pack),price=n(r.price);
+    if(!cartons){out.textContent='Enter the number of cartons.';return}
+    const t=total*weight(r)/all/cartons;
+    let text='Transport: €'+t.toFixed(2)+' per carton';
+    if(pack>0&&price>0){const cost=(price+t)/pack,sell=cost*(1+n(r.profit)/100);
+      text+='\nCost: €'+cost.toFixed(3)+' per piece\nSell before VAT: €'+sell.toFixed(2)+'\nSell with VAT: €'+(sell*(1+n(r.vat)/100)).toFixed(2)}
+    out.style.whiteSpace='pre-line';out.textContent=text;
+  });
+}
+$('total').oninput=calc;
+$('add').onclick=()=>{rows.push({});draw()};
+$('clear').onclick=()=>{if(confirm('Clear all items?')){rows=[{}];$('total').value='';draw()}};
+draw();
+</script></body></html>
